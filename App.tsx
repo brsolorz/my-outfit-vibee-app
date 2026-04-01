@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 
 import { EMPTY_STYLE_PROFILE } from './src/lib/profile';
-import { loadAppData, saveOutfit } from './src/services/outfitRepository';
+import { deleteOutfit, loadAppData, saveOutfit } from './src/services/outfitRepository';
 import { OutfitRecord, OutfitSource, StyleProfile } from './src/types/outfit';
 
 const sourceOptions: { label: string; value: OutfitSource }[] = [
@@ -121,6 +121,30 @@ export default function App() {
     }
   }
 
+  function handleDeleteOutfit(outfitId: string) {
+    Alert.alert(
+      'Delete outfit?',
+      'This will remove the outfit from your vibee.id on this device.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const appData = await deleteOutfit(outfitId);
+              setProfile(appData.profile);
+              setOutfits(appData.outfits);
+              setSelectedOutfitId(null);
+            } catch {
+              Alert.alert('Delete failed', 'The outfit could not be deleted.');
+            }
+          },
+        },
+      ]
+    );
+  }
+
   function handleCancelUpload() {
     setShowUploadForm(false);
     setTitle('');
@@ -159,6 +183,12 @@ export default function App() {
               {selectedOutfit.source} upload • {new Date(selectedOutfit.createdAt).toLocaleDateString()}
             </Text>
             <Text style={styles.detailNotes}>{selectedOutfit.notes || 'No notes added yet.'}</Text>
+            <Pressable
+              onPress={() => handleDeleteOutfit(selectedOutfit.id)}
+              style={styles.deleteButton}
+            >
+              <Text style={styles.deleteButtonText}>Delete outfit</Text>
+            </Pressable>
           </View>
 
           <View style={styles.detailSection}>
@@ -236,7 +266,7 @@ export default function App() {
                   style={styles.carouselCard}
                 >
                   {outfit.imageUri ? (
-                    <Image source={{ uri: outfit.imageUri }} style={styles.carouselImage} />
+                    <OutfitCarouselImage uri={outfit.imageUri} />
                   ) : (
                     <View style={styles.carouselPlaceholder}>
                       <Text style={styles.carouselPlaceholderText}>{outfit.source}</Text>
@@ -245,9 +275,11 @@ export default function App() {
                   <Text style={styles.carouselTitle} numberOfLines={1}>
                     {outfit.title}
                   </Text>
-                  <Text style={styles.carouselMeta} numberOfLines={1}>
-                    {outfit.source}
-                  </Text>
+                  <View style={styles.carouselPaletteRow}>
+                    {outfit.dominantColors.slice(0, 4).map((color) => (
+                      <View key={`${outfit.id}-${color}`} style={[styles.carouselPaletteCircle, { backgroundColor: color }]} />
+                    ))}
+                  </View>
                 </Pressable>
               ))}
             </ScrollView>
@@ -356,6 +388,45 @@ export default function App() {
         </View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function OutfitCarouselImage({ uri }: { uri: string }) {
+  const [aspectRatio, setAspectRatio] = useState<number | null>(null);
+
+  useEffect(() => {
+    let isActive = true;
+
+    Image.getSize(
+      uri,
+      (width, height) => {
+        if (!isActive || height === 0) {
+          return;
+        }
+
+        setAspectRatio(width / height);
+      },
+      () => {
+        if (isActive) {
+          setAspectRatio(null);
+        }
+      }
+    );
+
+    return () => {
+      isActive = false;
+    };
+  }, [uri]);
+
+  const isSquareLike = aspectRatio !== null && aspectRatio >= 0.9 && aspectRatio <= 1.1;
+
+  return (
+    <View style={isSquareLike ? styles.carouselSquareFrame : styles.carouselPortraitFrame}>
+      <Image
+        source={{ uri }}
+        style={isSquareLike ? styles.carouselSquareImage : styles.carouselPortraitImage}
+      />
+    </View>
   );
 }
 
@@ -474,12 +545,27 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
   },
-  carouselImage: {
+  carouselSquareFrame: {
     width: '100%',
-    height: 220,
+    aspectRatio: 1,
     borderRadius: 16,
-    backgroundColor: '#E5E7EB',
-    resizeMode: 'contain',
+    overflow: 'hidden',
+  },
+  carouselPortraitFrame: {
+    width: '100%',
+    aspectRatio: 4 / 6,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  carouselSquareImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  carouselPortraitImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
   },
   carouselPlaceholder: {
     width: '100%',
@@ -499,10 +585,17 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
-  carouselMeta: {
-    color: '#6B7280',
-    fontSize: 13,
-    textTransform: 'capitalize',
+  carouselPaletteRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  carouselPaletteCircle: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
   },
   insightCard: {
     backgroundColor: '#FFF8F1',
@@ -692,6 +785,19 @@ const styles = StyleSheet.create({
     color: '#475569',
     fontSize: 15,
     lineHeight: 22,
+  },
+  deleteButton: {
+    marginTop: 4,
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    backgroundColor: '#FEE2E2',
+  },
+  deleteButtonText: {
+    color: '#B91C1C',
+    fontSize: 14,
+    fontWeight: '700',
   },
   detailSection: {
     backgroundColor: '#FFF8F1',

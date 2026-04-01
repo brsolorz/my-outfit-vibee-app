@@ -105,3 +105,14 @@ export async function saveOutfit(input: CreateOutfitInput): Promise<AppData> {
     profile: computeStyleProfile(updated),
   };
 }
+
+export async function deleteOutfit(outfitId: string): Promise<AppData> {
+  const outfits = await readOutfits();
+  const updated = outfits.filter((outfit) => outfit.id !== outfitId);
+  await writeOutfits(updated);
+
+  return {
+    outfits: updated,
+    profile: updated.length === 0 ? EMPTY_STYLE_PROFILE : computeStyleProfile(updated),
+  };
+}
