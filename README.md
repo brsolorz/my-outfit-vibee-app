@@ -22,8 +22,11 @@ This is intentionally cross-platform so the same codebase can expand to Android 
 
 ## Current project shape
 
-- `App.tsx`: single-screen MVP shell
-- `src/data/mvpData.ts`: seeded product data for early UI and flow validation
+- `App.tsx`: MVP screen with local save flow
+- `src/types/outfit.ts`: shared outfit and profile types
+- `src/services/outfitRepository.ts`: local persistence layer and backend-ready repository API
+- `src/lib/profile.ts`: profile derivation from saved outfits
+- `src/data/seedOutfits.ts`: first-run seed records
 
 ## Run locally
 
@@ -38,6 +41,11 @@ The current scaffold was created with Expo SDK 54 / React Native 0.81, which exp
 
 - Add a real upload flow for camera roll images
 - Add a link parser and validation for Instagram and TikTok photo posts
-- Persist uploaded outfits locally first, then move to a backend
+- Replace local storage with Supabase or Firebase using the same repository interface
 - Add image analysis to extract outfit pieces and style attributes
-- Replace seeded profile insights with computed user data
+- Add auth so saved outfits are tied to a real user account
+
+## Current upload support
+
+- `Phone`: choose an image from the photo library and save it with the outfit record
+- `Instagram` and `TikTok`: placeholder text-based records only for now
