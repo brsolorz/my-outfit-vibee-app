@@ -1,4 +1,4 @@
-# Style Profile App
+# My Outfit Vibee App
 
 An iOS-first mobile MVP for turning outfit uploads into a personal style profile.
 
@@ -30,7 +30,7 @@ This is intentionally cross-platform so the same codebase can expand to Android 
 The current scaffold was created with Expo SDK 54 / React Native 0.81, which expects Node 20.19.4 or newer.
 
 1. Upgrade Node to `>= 20.19.4`
-2. `cd style-profile-app`
+2. `cd my-outfit-vibee-app`
 3. `npm start`
 4. Press `i` to launch iOS in the simulator
 

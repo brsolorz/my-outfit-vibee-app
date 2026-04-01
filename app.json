@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Style Profile",
-    "slug": "style-profile-app",
+    "name": "My Outfit Vibee App",
+    "slug": "my-outfit-vibee-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
