@@ -85,10 +85,12 @@ export async function saveOutfit(input: CreateOutfitInput): Promise<AppData> {
     source: input.source,
     notes: input.notes.trim(),
     vibeTags: inferVibes(input.source),
-    dominantColors: inferColors(input.source),
+    dominantColors: input.dominantColors ?? inferColors(input.source),
     pieces: buildTemplatePieces(input.source),
     createdAt: new Date().toISOString(),
     imageUri: input.imageUri,
+    processedImageUri: input.processedImageUri,
+    imageProcessingMode: input.imageProcessingMode,
     sourceUrl:
       input.source === 'instagram'
         ? 'https://instagram.com/p/new-upload'
@@ -109,6 +111,30 @@ export async function saveOutfit(input: CreateOutfitInput): Promise<AppData> {
 export async function deleteOutfit(outfitId: string): Promise<AppData> {
   const outfits = await readOutfits();
   const updated = outfits.filter((outfit) => outfit.id !== outfitId);
+  await writeOutfits(updated);
+
+  return {
+    outfits: updated,
+    profile: updated.length === 0 ? EMPTY_STYLE_PROFILE : computeStyleProfile(updated),
+  };
+}
+
+export async function updateOutfitImage(
+  outfitId: string,
+  imageUpdate: Pick<OutfitRecord, 'processedImageUri' | 'dominantColors' | 'imageProcessingMode'>
+): Promise<AppData> {
+  const outfits = await readOutfits();
+  const updated = outfits.map((outfit) =>
+    outfit.id === outfitId
+      ? {
+          ...outfit,
+          processedImageUri: imageUpdate.processedImageUri,
+          dominantColors: imageUpdate.dominantColors,
+          imageProcessingMode: imageUpdate.imageProcessingMode,
+        }
+      : outfit
+  );
+
   await writeOutfits(updated);
 
   return {

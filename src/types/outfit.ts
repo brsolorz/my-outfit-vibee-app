@@ -15,12 +15,29 @@ export type OutfitPiece = {
   descriptor: string;
 };
 
+export type ImageProcessingMode = 'smart' | 'manual';
+
+export type ManualFocus = {
+  zoom: number;
+  offsetX: number;
+  offsetY: number;
+};
+
+export type CropSelection = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+};
+
 export type OutfitRecord = {
   id: string;
   title: string;
   source: OutfitSource;
   sourceUrl?: string;
   imageUri?: string;
+  processedImageUri?: string;
+  imageProcessingMode?: ImageProcessingMode;
   notes: string;
   vibeTags: string[];
   dominantColors: string[];
@@ -70,4 +87,7 @@ export type CreateOutfitInput = {
   source: OutfitSource;
   notes: string;
   imageUri?: string;
+  processedImageUri?: string;
+  dominantColors?: string[];
+  imageProcessingMode?: ImageProcessingMode;
 };

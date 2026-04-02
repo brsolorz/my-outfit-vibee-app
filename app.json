@@ -15,8 +15,10 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Allow My Outfit Vibee App to access your photos so you can upload outfit images from your library."
-      }
+        "NSPhotoLibraryUsageDescription": "Allow My Outfit Vibee App to access your photos so you can upload outfit images from your library.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "com.kirbrisworld.myoutfitvibeeapp"
     },
     "android": {
       "adaptiveIcon": {
@@ -24,18 +26,27 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "expo-dev-client",
       [
         "expo-image-picker",
         {
           "photosPermission": "Allow My Outfit Vibee App to access your photos so you can upload outfit images from your library."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b73db3f4-5ab4-41aa-af0e-38c1f8371d79"
+      }
+    }
   }
 }

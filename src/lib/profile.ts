@@ -96,7 +96,7 @@ export function computeStyleProfile(outfits: OutfitRecord[]): StyleProfile {
     date: formatOutfitDate(outfit.createdAt),
     notes: outfit.notes,
     vibeTags: outfit.vibeTags,
-    imageUri: outfit.imageUri,
+    imageUri: outfit.processedImageUri ?? outfit.imageUri,
   }));
 
   const selectedOutfit = sortedOutfits[0]
@@ -107,7 +107,7 @@ export function computeStyleProfile(outfits: OutfitRecord[]): StyleProfile {
             ? `Saved from ${sourceLabels[sortedOutfits[0].source]}`
             : 'Saved outfit',
         pieces: sortedOutfits[0].pieces,
-        imageUri: sortedOutfits[0].imageUri,
+        imageUri: sortedOutfits[0].processedImageUri ?? sortedOutfits[0].imageUri,
       }
     : null;
 

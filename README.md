@@ -27,15 +27,43 @@ This is intentionally cross-platform so the same codebase can expand to Android 
 - `src/services/outfitRepository.ts`: local persistence layer and backend-ready repository API
 - `src/lib/profile.ts`: profile derivation from saved outfits
 - `src/data/seedOutfits.ts`: first-run seed records
+- `server/index.js`: Express proxy for Photoroom background removal
+- `src/services/backgroundRemoval.ts`: mobile client for the local background-removal server
 
 ## Run locally
+
+Basic app development can still use Expo Go, but the native crop flow now requires an Expo development build.
 
 The current scaffold was created with Expo SDK 54 / React Native 0.81, which expects Node 20.19.4 or newer.
 
 1. Upgrade Node to `>= 20.19.4`
 2. `cd my-outfit-vibee-app`
-3. `npm start`
-4. Press `i` to launch iOS in the simulator
+3. Copy `.env.example` to `.env` and set:
+   `PHOTOROOM_API_KEY`
+   `EXPO_PUBLIC_API_BASE_URL=http://YOUR_LOCAL_IP:3001`
+4. Run the background-removal server:
+   `npm run server`
+5. In a second terminal, run:
+   `npm start`
+6. Press `i` to launch iOS in the simulator
+
+For a physical phone, `EXPO_PUBLIC_API_BASE_URL` must point to your computer's local network IP, not `localhost`.
+
+## Native crop setup
+
+The app now uses `react-native-image-crop-picker` for cropping. That library requires native code, so `Crop photo` will only work inside a development build, not plain Expo Go.
+
+1. Install EAS CLI if needed:
+   `npm install -g eas-cli`
+2. Log in:
+   `eas login`
+3. Configure the project once:
+   `eas build:configure`
+4. Create the iOS development build:
+   `eas build --profile development --platform ios`
+5. Install that build on your iPhone, then launch the project through the development client instead of Expo Go.
+
+`eas.json` is already included with a `development` profile for this flow.
 
 ## Suggested next product steps
 
