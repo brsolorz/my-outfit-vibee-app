@@ -13,7 +13,7 @@ import {
 
 import { theme } from '../theme/tokens';
 import type { OutfitRecord, StyleProfile } from '../types/outfit';
-import { FadeInView, GlassPanel, SectionHeader } from './ui';
+import { EmptyStateCard, FadeInView, GlassPanel, SectionHeader } from './ui';
 
 const LOOKBOOK_BACKGROUND_URI =
   'https://images.pexels.com/photos/10526896/pexels-photo-10526896.jpeg?cs=srgb&dl=pexels-ron-lach-10526896.jpg&fm=jpg';
@@ -268,9 +268,10 @@ export function RecentOutfitsSection({
       />
 
       {outfits.length === 0 ? (
-        <GlassPanel>
-          <Text style={styles.cardCopy}>No outfits yet. Upload one below to start your carousel.</Text>
-        </GlassPanel>
+        <EmptyStateCard
+          title="Your lookbook is empty"
+          body="Upload your first outfit and your saved looks will start building this scrapbook strip."
+        />
       ) : (
         <ImageBackground source={{ uri: LOOKBOOK_BACKGROUND_URI }} imageStyle={styles.lookbookBackgroundImage} style={styles.lookbookSurface}>
           <View style={styles.lookbookSurfaceOverlay} />
@@ -302,9 +303,10 @@ export function LovedPiecesSection({ profile }: { profile: StyleProfile }) {
     <FadeInView delay={140} style={styles.section}>
       <SectionHeader title="Most loved pieces" />
       {profile.lovedPieces.length === 0 ? (
-        <GlassPanel>
-          <Text style={styles.cardCopy}>Once you save a few outfits, your most repeated pieces will show up here.</Text>
-        </GlassPanel>
+        <EmptyStateCard
+          title="No loved pieces yet"
+          body="Save a few more outfits and the pieces you repeat most will show up here."
+        />
       ) : (
         <GlassPanel style={styles.insightCard}>
           {profile.lovedPieces.map((piece) => (
@@ -324,7 +326,7 @@ export function LovedPiecesSection({ profile }: { profile: StyleProfile }) {
 
 const styles = StyleSheet.create({
   section: {
-    gap: 12,
+    gap: 14,
   },
   identityCard: {
     paddingVertical: 16,
@@ -385,8 +387,9 @@ const styles = StyleSheet.create({
   },
   lookbookSurface: {
     borderRadius: 18,
-    paddingVertical: 10,
-    paddingLeft: 4,
+    paddingVertical: 12,
+    paddingLeft: 6,
+    paddingRight: 6,
     overflow: 'hidden',
     position: 'relative',
   },
@@ -399,8 +402,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.paperOverlay,
   },
   lookbookRow: {
-    gap: 2,
-    paddingRight: 4,
+    gap: 4,
+    paddingRight: 6,
     alignItems: 'flex-end',
   },
   carouselCard: {
@@ -411,7 +414,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.985 }],
   },
   lookbookPhotoShell: {
-    width: 178,
+    width: 182,
     backgroundColor: 'transparent',
   },
   lookbookPhoto: {
@@ -432,22 +435,17 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textTransform: 'capitalize',
   },
-  cardCopy: {
-    color: theme.colors.textMuted,
-    fontFamily: theme.fonts.body,
-    fontSize: theme.type.body.fontSize,
-    lineHeight: theme.type.body.lineHeight,
-    letterSpacing: 0.1,
-  },
   insightCard: {
-    gap: 14,
+    gap: 16,
+    backgroundColor: theme.colors.surfaceCard,
+    borderColor: theme.colors.borderStrong,
     ...theme.shadows.soft,
   },
   lovedPieceRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
   },
   listTitle: {
     color: theme.colors.text,

@@ -18,6 +18,8 @@ import type { ProcessedOutfitImage } from '../lib/outfitImage';
 import {
   CloseCircleButton,
   IconPillButton,
+  NoticeCard,
+  NoticeTone,
   PrimaryButton,
   SecondaryButton,
   StepTransitionView,
@@ -69,6 +71,7 @@ export function UploadFlowScreen({
   onCrop,
   onRevert,
   onSave,
+  notice,
 }: {
   uploadStep: UploadStep;
   processedUpload: ProcessedOutfitImage | null;
@@ -84,12 +87,14 @@ export function UploadFlowScreen({
   onCrop: () => void;
   onRevert: () => void;
   onSave: () => void;
+  notice?: { tone: NoticeTone; title: string; body: string } | null;
 }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <CloseCircleButton onPress={onClose} />
+        {notice ? <NoticeCard tone={notice.tone} title={notice.title} body={notice.body} /> : null}
 
         <StepTransitionView stepKey={uploadStep} style={styles.uploadStepFrame}>
           {uploadStep === 'source' ? (
@@ -211,12 +216,12 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: 20,
-    paddingTop: 22,
-    paddingBottom: 44,
-    gap: 24,
+    paddingTop: 24,
+    paddingBottom: 48,
+    gap: 26,
   },
   uploadStepFrame: {
-    minHeight: 520,
+    minHeight: 540,
   },
   uploadScreen: {
     gap: 24,
@@ -252,11 +257,11 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   uploadSourceCard: {
-    backgroundColor: theme.colors.glassStrong,
+    backgroundColor: theme.colors.surfaceCard,
     borderRadius: 24,
     padding: 22,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderStrong,
     gap: 10,
     ...theme.shadows.glass,
   },
@@ -280,12 +285,12 @@ const styles = StyleSheet.create({
   },
   processingCard: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
     alignItems: 'center',
     backgroundColor: theme.colors.accentPanel,
     borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
     borderWidth: 1,
     borderColor: 'rgba(198, 138, 82, 0.26)',
   },
@@ -298,12 +303,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   reviewCard: {
-    backgroundColor: theme.colors.glassStrong,
+    backgroundColor: theme.colors.surfaceCard,
     borderRadius: 24,
-    padding: 20,
-    gap: 16,
+    padding: 22,
+    gap: 18,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderStrong,
     ...theme.shadows.glass,
   },
   reviewPreviewFrame: {
@@ -322,20 +327,20 @@ const styles = StyleSheet.create({
   },
   reviewPaletteRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   reviewPaletteCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     borderWidth: 2,
     borderColor: '#FFFFFF',
   },
   reviewActionsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
     justifyContent: 'center',
     flexWrap: 'wrap',
   },
@@ -356,7 +361,7 @@ const styles = StyleSheet.create({
   },
   detailsHeaderRow: {
     flexDirection: 'row',
-    gap: 16,
+    gap: 18,
     alignItems: 'flex-start',
   },
   detailsHeaderCopy: {
@@ -364,10 +369,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   detailsPreviewShell: {
-    width: 112,
+    width: 116,
     borderRadius: 18,
-    padding: 8,
-    backgroundColor: theme.colors.glass,
+    padding: 9,
+    backgroundColor: theme.colors.surfaceGlass,
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
@@ -378,12 +383,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   formCard: {
-    backgroundColor: theme.colors.glassStrong,
+    backgroundColor: theme.colors.surfaceCard,
     borderRadius: theme.radii.lg,
     padding: 22,
     gap: 16,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.borderStrong,
     ...theme.shadows.glass,
   },
   inputLabel: {

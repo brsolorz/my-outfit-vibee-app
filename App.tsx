@@ -18,6 +18,8 @@ import {
   FadeInView,
   LoadingScreen,
   PrimaryButton,
+  ToastBanner,
+  type NoticeTone,
 } from './src/components/ui';
 import { EMPTY_STYLE_PROFILE } from './src/lib/profile';
 import { removeBackgroundWithPhotoroom } from './src/services/backgroundRemoval';
@@ -113,6 +115,16 @@ export default function App() {
   const [processedUpload, setProcessedUpload] = useState<ProcessedOutfitImage | null>(null);
   const [isReviewConfirmed, setIsReviewConfirmed] = useState(false);
   const [identityRefreshKey, setIdentityRefreshKey] = useState(0);
+  const [uploadNotice, setUploadNotice] = useState<{ tone: NoticeTone; title: string; body: string } | null>(null);
+  const [toastNotice, setToastNotice] = useState<{ tone: NoticeTone; title: string; body?: string } | null>(null);
+
+  function showToast(tone: NoticeTone, title: string, body?: string) {
+    setToastNotice({ tone, title, body });
+  }
+
+  function showUploadNotice(tone: NoticeTone, title: string, body: string) {
+    setUploadNotice({ tone, title, body });
+  }
 
   useEffect(() => {
     async function bootstrap() {
@@ -123,7 +135,7 @@ export default function App() {
       } catch {
         setProfile(EMPTY_STYLE_PROFILE);
         setOutfits([]);
-        Alert.alert('Could not load outfits', 'Try reloading the app.');
+        showToast('error', 'Could not load outfits', 'Try reloading the app.');
       } finally {
         setIsLoading(false);
       }
@@ -142,6 +154,20 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!toastNotice) {
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setToastNotice(null);
+    }, 2600);
+
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [toastNotice]);
+
   async function runSmartReview(uri: string) {
     setIsProcessingImage(true);
 
@@ -154,14 +180,16 @@ export default function App() {
         const fallbackImage = await createProcessedImageFromUri(uri);
         setProcessedUpload(fallbackImage);
         setIsReviewConfirmed(false);
-        Alert.alert(
-          'Smart cutout failed',
-          `${smartError instanceof Error ? smartError.message : 'Unknown smart cutout error.'}\n\nYou can still crop the photo manually before saving.`
+        showUploadNotice(
+          'warning',
+          'Smart cutout missed the outfit',
+          `${smartError instanceof Error ? smartError.message : 'Unknown smart cutout error.'} You can still crop and continue.`
         );
       } catch (manualError) {
-        Alert.alert(
-          'Smart cutout failed',
-          `${smartError instanceof Error ? smartError.message : 'Unknown smart cutout error.'}\n\nManual fallback also failed: ${manualError instanceof Error ? manualError.message : 'Unknown manual fallback error.'}`
+        showUploadNotice(
+          'error',
+          'Photo processing failed',
+          `${smartError instanceof Error ? smartError.message : 'Unknown smart cutout error.'} Manual fallback also failed: ${manualError instanceof Error ? manualError.message : 'Unknown manual fallback error.'}`
         );
         setProcessedUpload(null);
       }
@@ -176,7 +204,7 @@ export default function App() {
     try {
       const cropper = getNativeCropper();
       if (!cropper) {
-        Alert.alert('Crop unavailable', 'Open the app in the development build instead of Expo Go to use photo uploads.');
+        showUploadNotice('error', 'Crop unavailable', 'Open the app in the development build instead of Expo Go to use photo uploads.');
         return;
       }
 
@@ -191,6 +219,7 @@ export default function App() {
 
       if (picked?.path) {
         setSource('phone');
+        setUploadNotice(null);
         setUploadStep('review');
         const cropped = await openNativeCropper(picked.path);
         if (cropped?.path) {
@@ -202,7 +231,7 @@ export default function App() {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The selected photo could not be loaded.';
       if (!message.toLowerCase().includes('cancel')) {
-        Alert.alert('Photo selection failed', message);
+        showUploadNotice('error', 'Photo selection failed', message);
       } else {
         setUploadStep('source');
       }
@@ -258,10 +287,11 @@ export default function App() {
       const croppedImage = await createProcessedImageFromUri(result.path, processedUpload.imageUri);
       setProcessedUpload(croppedImage);
       setIsReviewConfirmed(false);
+      setUploadNotice(null);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The outfit photo could not be cropped.';
       if (!message.toLowerCase().includes('cancel')) {
-        Alert.alert('Crop unavailable', message);
+        showUploadNotice('error', 'Crop unavailable', message);
       }
     } finally {
       setIsProcessingImage(false);
@@ -270,17 +300,17 @@ export default function App() {
 
   async function handleSaveOutfit() {
     if (!title.trim()) {
-      Alert.alert('Add a title', 'Give the outfit a short name before saving it.');
+      showUploadNotice('warning', 'Add a title', 'Give the outfit a short name before saving it.');
       return;
     }
 
     if (source === 'phone' && !processedUpload) {
-      Alert.alert('Add a photo', 'Choose a photo from your phone before saving a phone upload.');
+      showUploadNotice('warning', 'Add a photo', 'Choose a photo from your phone before saving a phone upload.');
       return;
     }
 
     if (processedUpload && !isReviewConfirmed) {
-      Alert.alert('Confirm the outfit cutout', 'Tap "Looks good" after reviewing the processed outfit image.');
+      showUploadNotice('warning', 'Confirm the outfit cutout', 'Tap approve after reviewing the processed outfit image.');
       return;
     }
 
@@ -304,10 +334,11 @@ export default function App() {
       setSource('phone');
       setProcessedUpload(null);
       setIsReviewConfirmed(false);
+      setUploadNotice(null);
       setUploadStep('idle');
       setIdentityRefreshKey((current) => current + 1);
     } catch {
-      Alert.alert('Save failed', 'The outfit could not be saved.');
+      showUploadNotice('error', 'Save failed', 'The outfit could not be saved.');
     } finally {
       setIsSaving(false);
     }
@@ -328,8 +359,9 @@ export default function App() {
               setProfile(appData.profile);
               setOutfits(appData.outfits);
               setSelectedOutfitId(null);
+              showToast('success', 'Outfit deleted', 'The outfit was removed from this device.');
             } catch {
-              Alert.alert('Delete failed', 'The outfit could not be deleted.');
+              showToast('error', 'Delete failed', 'The outfit could not be deleted.');
             }
           },
         },
@@ -344,6 +376,7 @@ export default function App() {
     setSource('phone');
     setProcessedUpload(null);
     setIsReviewConfirmed(false);
+    setUploadNotice(null);
   }
 
   function handleStartUploadFlow() {
@@ -352,6 +385,7 @@ export default function App() {
     setSource('phone');
     setProcessedUpload(null);
     setIsReviewConfirmed(false);
+    setUploadNotice(null);
     setUploadStep('source');
   }
 
@@ -363,11 +397,16 @@ export default function App() {
       return;
     }
 
-    Alert.alert('Coming soon', `${nextSource === 'instagram' ? 'Instagram post' : 'TikTok post'} upload is not implemented yet.`);
+    showUploadNotice(
+      'info',
+      'Coming soon',
+      `${nextSource === 'instagram' ? 'Instagram post' : 'TikTok post'} upload is on the roadmap. For now, use a photo from your camera roll.`
+    );
   }
 
   function handleApproveReview() {
     setIsReviewConfirmed(true);
+    setUploadNotice(null);
     setUploadStep('details');
   }
 
@@ -392,10 +431,11 @@ export default function App() {
       });
       setProfile(appData.profile);
       setOutfits(appData.outfits);
+      showToast('success', 'Photo updated', 'The outfit image was refreshed.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The outfit photo could not be cropped.';
       if (!message.toLowerCase().includes('cancel')) {
-        Alert.alert('Crop unavailable', message);
+        showToast('error', 'Crop unavailable', message);
       }
     } finally {
       setIsUpdatingOutfitImage(false);
@@ -409,40 +449,48 @@ export default function App() {
       <SafeAreaView style={styles.safeArea}>
         <StatusBar style="light" />
         <LoadingScreen />
+        {toastNotice ? <ToastBanner tone={toastNotice.tone} title={toastNotice.title} body={toastNotice.body} /> : null}
       </SafeAreaView>
     );
   }
 
   if (selectedOutfit) {
     return (
-      <OutfitDetailScreen
-        outfit={selectedOutfit}
-        isUpdatingOutfitImage={isUpdatingOutfitImage}
-        onBack={() => setSelectedOutfitId(null)}
-        onCrop={() => void handleStartDetailCrop(selectedOutfit)}
-        onDelete={() => handleDeleteOutfit(selectedOutfit.id)}
-      />
+      <>
+        <OutfitDetailScreen
+          outfit={selectedOutfit}
+          isUpdatingOutfitImage={isUpdatingOutfitImage}
+          onBack={() => setSelectedOutfitId(null)}
+          onCrop={() => void handleStartDetailCrop(selectedOutfit)}
+          onDelete={() => handleDeleteOutfit(selectedOutfit.id)}
+        />
+        {toastNotice ? <ToastBanner tone={toastNotice.tone} title={toastNotice.title} body={toastNotice.body} /> : null}
+      </>
     );
   }
 
   if (uploadStep !== 'idle') {
     return (
-      <UploadFlowScreen
-        uploadStep={uploadStep}
-        processedUpload={processedUpload}
-        isProcessingImage={isProcessingImage}
-        isSaving={isSaving}
-        title={title}
-        notes={notes}
-        onChangeTitle={setTitle}
-        onChangeNotes={setNotes}
-        onClose={handleCancelUpload}
-        onSelectSource={handleSelectUploadSource}
-        onApprove={handleApproveReview}
-        onCrop={() => void handleStartUploadCrop()}
-        onRevert={() => void handleResetSmartPreview()}
-        onSave={handleSaveOutfit}
-      />
+      <>
+        <UploadFlowScreen
+          uploadStep={uploadStep}
+          processedUpload={processedUpload}
+          isProcessingImage={isProcessingImage}
+          isSaving={isSaving}
+          title={title}
+          notes={notes}
+          onChangeTitle={setTitle}
+          onChangeNotes={setNotes}
+          onClose={handleCancelUpload}
+          onSelectSource={handleSelectUploadSource}
+          onApprove={handleApproveReview}
+          onCrop={() => void handleStartUploadCrop()}
+          onRevert={() => void handleResetSmartPreview()}
+          onSave={handleSaveOutfit}
+          notice={uploadNotice}
+        />
+        {toastNotice ? <ToastBanner tone={toastNotice.tone} title={toastNotice.title} body={toastNotice.body} /> : null}
+      </>
     );
   }
 
@@ -462,6 +510,7 @@ export default function App() {
           <PrimaryButton label="Upload new outfit" onPress={handleStartUploadFlow} />
         </FadeInView>
       </ScrollView>
+      {toastNotice ? <ToastBanner tone={toastNotice.tone} title={toastNotice.title} body={toastNotice.body} /> : null}
     </SafeAreaView>
   );
 }

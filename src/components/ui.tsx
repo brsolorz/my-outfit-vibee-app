@@ -14,6 +14,8 @@ import {
 
 import { theme } from '../theme/tokens';
 
+export type NoticeTone = 'info' | 'success' | 'warning' | 'error';
+
 export function FadeInView({
   children,
   delay = 0,
@@ -168,6 +170,81 @@ export function GlassPanel({ children, style }: { children: ReactNode; style?: S
   return <View style={[styles.glassPanel, style]}>{children}</View>;
 }
 
+export function EmptyStateCard({
+  title,
+  body,
+  style,
+}: {
+  title: string;
+  body: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <GlassPanel style={style}>
+      <View style={styles.emptyStateStack}>
+        <Text style={styles.emptyStateTitle}>{title}</Text>
+        <Text style={styles.emptyStateBody}>{body}</Text>
+      </View>
+    </GlassPanel>
+  );
+}
+
+export function NoticeCard({
+  tone = 'info',
+  title,
+  body,
+  style,
+}: {
+  tone?: NoticeTone;
+  title: string;
+  body: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const toneStyle =
+    tone === 'success'
+      ? styles.noticeSuccess
+      : tone === 'warning'
+        ? styles.noticeWarning
+        : tone === 'error'
+          ? styles.noticeError
+          : styles.noticeInfo;
+
+  return (
+    <View style={[styles.noticeCard, toneStyle, style]}>
+      <Text style={styles.noticeTitle}>{title}</Text>
+      <Text style={styles.noticeBody}>{body}</Text>
+    </View>
+  );
+}
+
+export function ToastBanner({
+  tone = 'info',
+  title,
+  body,
+}: {
+  tone?: NoticeTone;
+  title: string;
+  body?: string;
+}) {
+  const toneStyle =
+    tone === 'success'
+      ? styles.noticeSuccess
+      : tone === 'warning'
+        ? styles.noticeWarning
+        : tone === 'error'
+          ? styles.noticeError
+          : styles.noticeInfo;
+
+  return (
+    <View pointerEvents="none" style={styles.toastWrap}>
+      <View style={[styles.toastCard, toneStyle]}>
+        <Text style={styles.toastTitle}>{title}</Text>
+        {body ? <Text style={styles.toastBody}>{body}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
 export function PrimaryButton({
   label,
   onPress,
@@ -302,17 +379,108 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
   glassPanel: {
-    backgroundColor: theme.colors.glass,
+    backgroundColor: theme.colors.surfaceGlass,
     borderRadius: theme.radii.md,
-    padding: 18,
+    padding: 20,
     borderWidth: 1,
     borderColor: theme.colors.border,
+    ...theme.shadows.soft,
+  },
+  emptyStateStack: {
+    gap: 8,
+    alignItems: 'center',
+  },
+  emptyStateTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.bodySemiBold,
+    fontSize: 18,
+    lineHeight: 22,
+    letterSpacing: -0.2,
+    textAlign: 'center',
+  },
+  emptyStateBody: {
+    color: theme.colors.textMuted,
+    fontFamily: theme.fonts.body,
+    fontSize: theme.type.body.fontSize,
+    lineHeight: theme.type.body.lineHeight,
+    letterSpacing: 0.1,
+    textAlign: 'center',
+  },
+  noticeCard: {
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderWidth: 1,
+    gap: 4,
+    ...theme.shadows.soft,
+  },
+  noticeInfo: {
+    backgroundColor: 'rgba(240, 201, 167, 0.10)',
+    borderColor: 'rgba(240, 201, 167, 0.24)',
+  },
+  noticeSuccess: {
+    backgroundColor: 'rgba(125, 199, 165, 0.12)',
+    borderColor: 'rgba(125, 199, 165, 0.26)',
+  },
+  noticeWarning: {
+    backgroundColor: 'rgba(198, 138, 82, 0.14)',
+    borderColor: 'rgba(198, 138, 82, 0.28)',
+  },
+  noticeError: {
+    backgroundColor: 'rgba(242, 155, 155, 0.12)',
+    borderColor: 'rgba(242, 155, 155, 0.22)',
+  },
+  noticeTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.bodySemiBold,
+    fontSize: 15,
+    lineHeight: 19,
+    letterSpacing: -0.1,
+  },
+  noticeBody: {
+    color: theme.colors.textMuted,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+  },
+  toastWrap: {
+    position: 'absolute',
+    top: 12,
+    left: 20,
+    right: 20,
+    zIndex: 50,
+  },
+  toastCard: {
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderWidth: 1,
+    gap: 4,
+    ...theme.shadows.glass,
+  },
+  toastTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.bodySemiBold,
+    fontSize: 15,
+    lineHeight: 19,
+    letterSpacing: -0.1,
+  },
+  toastBody: {
+    color: theme.colors.textMuted,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
   },
   primaryActionButton: {
     backgroundColor: theme.colors.accent,
     borderRadius: theme.radii.sm,
-    paddingVertical: 16,
+    minHeight: 54,
+    paddingHorizontal: 20,
+    paddingVertical: 15,
     alignItems: 'center',
+    justifyContent: 'center',
     ...theme.shadows.soft,
   },
   primaryActionText: {
@@ -323,11 +491,14 @@ const styles = StyleSheet.create({
   },
   secondaryActionButton: {
     borderRadius: theme.radii.sm,
-    paddingVertical: 15,
+    minHeight: 52,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: theme.colors.borderStrong,
-    backgroundColor: theme.colors.surfaceSoft,
+    backgroundColor: theme.colors.surfaceGlass,
   },
   secondaryActionText: {
     color: theme.colors.textMuted,
@@ -339,9 +510,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: theme.colors.borderStrong,
-    paddingVertical: 12,
+    minHeight: 48,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
     alignItems: 'center',
-    backgroundColor: theme.colors.surfaceSoft,
+    justifyContent: 'center',
+    backgroundColor: theme.colors.surfaceGlass,
   },
   secondaryGhostButtonText: {
     color: theme.colors.textMuted,
@@ -350,17 +524,17 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
   reviewActionPill: {
-    minWidth: 92,
+    minWidth: 98,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: theme.colors.borderStrong,
-    backgroundColor: theme.colors.surfaceSoft,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    backgroundColor: theme.colors.surfaceGlass,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
   },
   reviewActionPrimary: {
     backgroundColor: theme.colors.accent,
@@ -369,7 +543,8 @@ const styles = StyleSheet.create({
   reviewActionIcon: {
     color: theme.colors.textMuted,
     fontFamily: theme.fonts.bodyBold,
-    fontSize: 17,
+    fontSize: 16,
+    lineHeight: 16,
   },
   reviewActionText: {
     color: theme.colors.textMuted,
@@ -385,10 +560,11 @@ const styles = StyleSheet.create({
   },
   backButton: {
     alignSelf: 'flex-start',
-    backgroundColor: theme.colors.surfaceSoft,
+    backgroundColor: theme.colors.surfaceGlass,
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    minHeight: 42,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
     borderWidth: 1,
     borderColor: theme.colors.border,
   },
@@ -400,20 +576,21 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     alignSelf: 'flex-start',
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: theme.colors.surfaceSoft,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: theme.colors.surfaceGlass,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: theme.colors.border,
+    ...theme.shadows.soft,
   },
   closeButtonText: {
     color: theme.colors.textMuted,
     fontFamily: theme.fonts.bodyMedium,
-    fontSize: 26,
-    lineHeight: 28,
+    fontSize: 24,
+    lineHeight: 24,
   },
   pressableLift: {
     opacity: 0.92,
