@@ -10,12 +10,15 @@
     "server": "node server/index.js"
   },
   "dependencies": {
+    "@expo-google-fonts/manrope": "^0.4.2",
+    "@expo-google-fonts/syne": "^0.4.2",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "expo": "~54.0.33",
     "expo-dev-client": "~6.0.20",
     "expo-file-system": "~19.0.21",
+    "expo-font": "^55.0.6",
     "expo-image-manipulator": "~14.0.8",
     "expo-image-picker": "~17.0.10",
     "expo-status-bar": "~3.0.9",

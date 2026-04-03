@@ -1,24 +1,37 @@
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
-  ImageBackground,
-  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { createProcessedImageFromUri, ProcessedOutfitImage } from './src/lib/outfitImage';
+import { OutfitDetailScreen } from './src/components/detailScreen';
+import { HomeIdentitySection, LovedPiecesSection, RecentOutfitsSection } from './src/components/homeSections';
+import {
+  FadeInView,
+  LoadingScreen,
+  PrimaryButton,
+} from './src/components/ui';
 import { EMPTY_STYLE_PROFILE } from './src/lib/profile';
 import { removeBackgroundWithPhotoroom } from './src/services/backgroundRemoval';
 import { deleteOutfit, loadAppData, saveOutfit, updateOutfitImage } from './src/services/outfitRepository';
+import { theme } from './src/theme/tokens';
 import { OutfitRecord, OutfitSource, StyleProfile } from './src/types/outfit';
+import { UploadFlowScreen } from './src/components/uploadFlow';
+import {
+  Manrope_400Regular,
+  Manrope_500Medium,
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+} from '@expo-google-fonts/manrope';
+import { Syne_700Bold } from '@expo-google-fonts/syne';
 
 type NativeCropper = {
   openPicker: (options: {
@@ -53,14 +66,7 @@ type NativeCropper = {
   }) => Promise<{ path: string }>;
 };
 
-const sourceOptions: { label: string; value: OutfitSource }[] = [
-  { label: 'Instagram', value: 'instagram' },
-  { label: 'TikTok', value: 'tiktok' },
-  { label: 'Phone', value: 'phone' },
-];
-
-const LOOKBOOK_BACKGROUND_URI =
-  'https://images.pexels.com/photos/10526896/pexels-photo-10526896.jpeg?cs=srgb&dl=pexels-ron-lach-10526896.jpg&fm=jpg';
+const INTRO_ANIMATION_DURATION_MS = 1700;
 
 type UploadStep = 'idle' | 'source' | 'review' | 'details';
 
@@ -84,6 +90,13 @@ function getImageSize(uri: string) {
 }
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    Manrope_400Regular,
+    Manrope_500Medium,
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Syne_700Bold,
+  });
   const [profile, setProfile] = useState<StyleProfile>(EMPTY_STYLE_PROFILE);
   const [outfits, setOutfits] = useState<OutfitRecord[]>([]);
   const [title, setTitle] = useState('');
@@ -91,6 +104,7 @@ export default function App() {
   const [source, setSource] = useState<OutfitSource>('phone');
   const [selectedOutfitId, setSelectedOutfitId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasFinishedIntro, setHasFinishedIntro] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isPickingImage, setIsPickingImage] = useState(false);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
@@ -98,6 +112,7 @@ export default function App() {
   const [uploadStep, setUploadStep] = useState<UploadStep>('idle');
   const [processedUpload, setProcessedUpload] = useState<ProcessedOutfitImage | null>(null);
   const [isReviewConfirmed, setIsReviewConfirmed] = useState(false);
+  const [identityRefreshKey, setIdentityRefreshKey] = useState(0);
 
   useEffect(() => {
     async function bootstrap() {
@@ -115,6 +130,16 @@ export default function App() {
     }
 
     void bootstrap();
+  }, []);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setHasFinishedIntro(true);
+    }, INTRO_ANIMATION_DURATION_MS);
+
+    return () => {
+      clearTimeout(timeout);
+    };
   }, []);
 
   async function runSmartReview(uri: string) {
@@ -280,7 +305,7 @@ export default function App() {
       setProcessedUpload(null);
       setIsReviewConfirmed(false);
       setUploadStep('idle');
-      Alert.alert('Outfit saved', 'Your outfit is now stored on this device.');
+      setIdentityRefreshKey((current) => current + 1);
     } catch {
       Alert.alert('Save failed', 'The outfit could not be saved.');
     } finally {
@@ -379,484 +404,214 @@ export default function App() {
 
   const selectedOutfit = outfits.find((outfit) => outfit.id === selectedOutfitId) ?? null;
 
-  if (isLoading) {
+  if (!fontsLoaded || isLoading || !hasFinishedIntro) {
     return (
-      <SafeAreaView style={styles.loadingScreen}>
-        <StatusBar style="dark" />
-        <ActivityIndicator size="large" color="#264653" />
-        <Text style={styles.loadingCopy}>Loading your vibee.id...</Text>
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="light" />
+        <LoadingScreen />
       </SafeAreaView>
     );
   }
 
   if (selectedOutfit) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="dark" />
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Pressable onPress={() => setSelectedOutfitId(null)} style={styles.backButton}>
-            <Text style={styles.backButtonText}>Back to vibee.id</Text>
-          </Pressable>
-
-          <View style={styles.detailHero}>
-            {selectedOutfit.processedImageUri || selectedOutfit.imageUri ? (
-              <FittedDetailImage uri={selectedOutfit.processedImageUri ?? selectedOutfit.imageUri!} />
-            ) : null}
-            <Text style={styles.detailTitle}>{selectedOutfit.title}</Text>
-            <Text style={styles.detailMeta}>
-              {selectedOutfit.source} upload • {new Date(selectedOutfit.createdAt).toLocaleDateString()}
-            </Text>
-            <Text style={styles.detailNotes}>{selectedOutfit.notes || 'No notes added yet.'}</Text>
-            <View style={styles.detailPaletteRow}>
-              {selectedOutfit.dominantColors.slice(0, 4).map((color) => (
-                <View key={`${selectedOutfit.id}-${color}`} style={[styles.detailPaletteCircle, { backgroundColor: color }]} />
-              ))}
-            </View>
-            {selectedOutfit.processedImageUri || selectedOutfit.imageUri ? (
-              <Pressable
-                onPress={() => void handleStartDetailCrop(selectedOutfit)}
-                style={styles.secondaryGhostButton}
-              >
-                <Text style={styles.secondaryGhostButtonText}>Crop photo</Text>
-              </Pressable>
-            ) : null}
-            <Pressable onPress={() => handleDeleteOutfit(selectedOutfit.id)} style={styles.deleteButton}>
-              <Text style={styles.deleteButtonText}>Delete outfit</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.detailSection}>
-            <Text style={styles.sectionTitle}>Outfit breakdown</Text>
-            {selectedOutfit.pieces.map((piece) => (
-              <View key={piece.id} style={styles.breakdownRow}>
-                <View style={styles.breakdownCopy}>
-                  <Text style={styles.listTitle}>{piece.name}</Text>
-                  <Text style={styles.listMeta}>{piece.category}</Text>
-                </View>
-                <Text style={styles.breakdownDescriptor}>{piece.descriptor}</Text>
-              </View>
-            ))}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
+      <OutfitDetailScreen
+        outfit={selectedOutfit}
+        isUpdatingOutfitImage={isUpdatingOutfitImage}
+        onBack={() => setSelectedOutfitId(null)}
+        onCrop={() => void handleStartDetailCrop(selectedOutfit)}
+        onDelete={() => handleDeleteOutfit(selectedOutfit.id)}
+      />
     );
   }
 
   if (uploadStep !== 'idle') {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="dark" />
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Pressable onPress={handleCancelUpload} style={styles.closeButton}>
-            <Text style={styles.closeButtonText}>×</Text>
-          </Pressable>
-
-          {uploadStep === 'source' ? (
-            <View style={styles.uploadScreen}>
-              <View style={styles.headerBlock}>
-                <Text style={styles.eyebrow}>new outfit</Text>
-                <Text style={styles.title}>How do you want to add this outfit?</Text>
-              </View>
-
-              <View style={styles.uploadSourceStack}>
-                <Pressable onPress={() => handleSelectUploadSource('instagram')} style={styles.uploadSourceCard}>
-                  <Text style={styles.uploadSourceTitle}>Instagram post</Text>
-                  <Text style={styles.uploadSourceCopy}>Paste or link a photo post later.</Text>
-                </Pressable>
-                <Pressable onPress={() => handleSelectUploadSource('tiktok')} style={styles.uploadSourceCard}>
-                  <Text style={styles.uploadSourceTitle}>TikTok post</Text>
-                  <Text style={styles.uploadSourceCopy}>Use a TikTok photo post later.</Text>
-                </Pressable>
-                <Pressable onPress={() => handleSelectUploadSource('phone')} style={styles.uploadSourceCard}>
-                  <Text style={styles.uploadSourceTitle}>Photo from camera roll</Text>
-                  <Text style={styles.uploadSourceCopy}>Pick a photo, crop it, then review the cutout.</Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
-
-          {uploadStep === 'review' ? (
-            <View style={styles.uploadScreen}>
-              <View style={styles.headerBlock}>
-                <Text style={styles.eyebrow}>review</Text>
-                <Text style={styles.title}>Make sure the outfit cutout looks right.</Text>
-              </View>
-
-              {isProcessingImage ? (
-                <View style={styles.processingCard}>
-                  <ActivityIndicator color="#B45309" />
-                  <Text style={styles.processingCopy}>Building a smart outfit cutout and palette...</Text>
-                </View>
-              ) : null}
-
-              {processedUpload ? (
-                <View style={styles.reviewCard}>
-                  <Text style={styles.reviewTitle}>Outfit preview</Text>
-
-                  <View style={styles.reviewPreviewFrame}>
-                    <FittedPreviewImage uri={processedUpload.processedImageUri} />
-                  </View>
-
-                  <View style={styles.reviewPaletteRow}>
-                    {processedUpload.dominantColors.map((color) => (
-                      <View key={`${processedUpload.processedImageUri}-${color}`} style={[styles.reviewPaletteCircle, { backgroundColor: color }]} />
-                    ))}
-                  </View>
-
-                  <View style={styles.reviewActionsRow}>
-                    <Pressable onPress={handleApproveReview} style={[styles.reviewActionPill, styles.reviewActionPrimary]}>
-                      <Text style={[styles.reviewActionIcon, styles.reviewActionIconPrimary]}>✓</Text>
-                      <Text style={[styles.reviewActionText, styles.reviewActionTextPrimary]}>Approve</Text>
-                    </Pressable>
-                    <Pressable onPress={() => void handleStartUploadCrop()} style={styles.reviewActionPill}>
-                      <Text style={styles.reviewActionIcon}>✂</Text>
-                      <Text style={styles.reviewActionText}>Crop</Text>
-                    </Pressable>
-                    <Pressable onPress={() => void handleResetSmartPreview()} style={styles.reviewActionPill}>
-                      <Text style={styles.reviewActionIcon}>↺</Text>
-                      <Text style={styles.reviewActionText}>Revert</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              ) : (
-                <View style={styles.uploadHintCard}>
-                  <Text style={styles.uploadHintText}>Pick a photo to review your outfit cutout.</Text>
-                </View>
-              )}
-            </View>
-          ) : null}
-
-          {uploadStep === 'details' ? (
-            <View style={styles.uploadScreen}>
-              <View style={styles.detailsHeaderRow}>
-                <View style={styles.detailsHeaderCopy}>
-                  <Text style={styles.eyebrow}>details</Text>
-                  <Text style={styles.title}>Give this outfit a name and add notes if you want.</Text>
-                </View>
-                {processedUpload ? (
-                  <View style={styles.detailsPreviewShell}>
-                    <Image source={{ uri: processedUpload.processedImageUri }} style={styles.detailsPreviewImage} />
-                  </View>
-                ) : null}
-              </View>
-
-              <View style={styles.formCard}>
-                <Text style={styles.inputLabel}>Outfit title</Text>
-                <TextInput
-                  placeholder="Sunday brunch look"
-                  placeholderTextColor="#94A3B8"
-                  style={styles.input}
-                  value={title}
-                  onChangeText={setTitle}
-                />
-
-                <Text style={styles.inputLabel}>Optional notes</Text>
-                <TextInput
-                  placeholder="Oversized blazer, trousers, and silver bag."
-                  placeholderTextColor="#94A3B8"
-                  style={[styles.input, styles.notesInput]}
-                  value={notes}
-                  onChangeText={setNotes}
-                  multiline
-                />
-
-                <Pressable
-                  onPress={handleSaveOutfit}
-                  disabled={isSaving || isProcessingImage}
-                  style={[styles.primaryActionButton, (isSaving || isProcessingImage) && styles.buttonDisabled]}
-                >
-                  <Text style={styles.primaryActionText}>{isSaving ? 'Saving...' : 'Save outfit'}</Text>
-                </Pressable>
-
-                <Pressable onPress={handleCancelUpload} style={styles.secondaryActionButton}>
-                  <Text style={styles.secondaryActionText}>Cancel</Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : null}
-        </ScrollView>
-      </SafeAreaView>
+      <UploadFlowScreen
+        uploadStep={uploadStep}
+        processedUpload={processedUpload}
+        isProcessingImage={isProcessingImage}
+        isSaving={isSaving}
+        title={title}
+        notes={notes}
+        onChangeTitle={setTitle}
+        onChangeNotes={setNotes}
+        onClose={handleCancelUpload}
+        onSelectSource={handleSelectUploadSource}
+        onApprove={handleApproveReview}
+        onCrop={() => void handleStartUploadCrop()}
+        onRevert={() => void handleResetSmartPreview()}
+        onSave={handleSaveOutfit}
+      />
     );
   }
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.headerBlock}>
+        <FadeInView style={styles.headerBlock}>
           <Text style={styles.eyebrow}>your vibee.id</Text>
-          <Text style={styles.title}>Your style identity, built from the outfits you save.</Text>
-        </View>
+        </FadeInView>
 
-        <View style={styles.identityCard}>
-          {outfits.length === 0 ? (
-            <View style={styles.emptyIdentityState}>
-              <Text style={styles.emptyIdentityTitle}>No vibee yet</Text>
-              <Text style={styles.emptyIdentityCopy}>
-                Find out your color palette and aesthetic to complete your vibee.id :)
-              </Text>
-            </View>
-          ) : (
-            <>
-              <Text style={styles.identityLabel}>Average color palette</Text>
-              <View style={styles.paletteCircleRow}>
-                {profile.colorPalettes[0]?.colors.map((color) => (
-                  <View key={color} style={[styles.paletteCircle, { backgroundColor: color }]} />
-                ))}
-              </View>
-              <Text style={styles.identityLabel}>Average aesthetics</Text>
-              <View style={styles.tagRow}>
-                {profile.aesthetics.map((aesthetic) => (
-                  <Text key={aesthetic} style={styles.tag}>
-                    {aesthetic}
-                  </Text>
-                ))}
-              </View>
-            </>
-          )}
-        </View>
+        <HomeIdentitySection outfitsCount={outfits.length} profile={profile} refreshKey={identityRefreshKey} />
+        <RecentOutfitsSection outfits={outfits} onSelectOutfit={setSelectedOutfitId} />
+        <LovedPiecesSection profile={profile} />
 
-        <View style={styles.section}>
-          <View style={styles.sectionHeadingRow}>
-            <Text style={styles.sectionTitle}>Recent outfits</Text>
-            <Text style={styles.sectionHint}>
-              {outfits.length > 0 ? 'Tap a look to open the breakdown.' : 'Your saved looks will appear here.'}
-            </Text>
-          </View>
-
-          {outfits.length === 0 ? (
-            <View style={styles.emptyPanel}>
-              <Text style={styles.cardCopy}>No outfits yet. Upload one below to start your carousel.</Text>
-            </View>
-          ) : (
-            <ImageBackground source={{ uri: LOOKBOOK_BACKGROUND_URI }} imageStyle={styles.lookbookBackgroundImage} style={styles.lookbookSurface}>
-              <View style={styles.lookbookSurfaceOverlay} />
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.lookbookRow}>
-                {outfits.slice(0, 12).map((outfit, index) => (
-                <Pressable key={outfit.id} onPress={() => setSelectedOutfitId(outfit.id)} style={styles.carouselCard}>
-                  {outfit.processedImageUri || outfit.imageUri ? (
-                    <OutfitLookbookImage
-                      uri={outfit.processedImageUri ?? outfit.imageUri!}
-                      rotation={index % 3 === 0 ? -3 : index % 3 === 1 ? 2 : -1}
-                    />
-                  ) : (
-                    <View style={styles.carouselPlaceholder}>
-                      <Text style={styles.carouselPlaceholderText}>{outfit.source}</Text>
-                    </View>
-                  )}
-                </Pressable>
-              ))}
-              </ScrollView>
-            </ImageBackground>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Most loved pieces</Text>
-          {profile.lovedPieces.length === 0 ? (
-            <View style={styles.emptyPanel}>
-              <Text style={styles.cardCopy}>Once you save a few outfits, your most repeated pieces will show up here.</Text>
-            </View>
-          ) : (
-            <View style={styles.insightCard}>
-              {profile.lovedPieces.map((piece) => (
-                <View key={piece.name} style={styles.lovedPieceRow}>
-                  <View>
-                    <Text style={styles.listTitle}>{piece.name}</Text>
-                    <Text style={styles.listMeta}>{piece.reason}</Text>
-                  </View>
-                  <Text style={styles.countPill}>{piece.appearances} looks</Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Pressable onPress={handleStartUploadFlow} style={styles.primaryActionButton}>
-            <Text style={styles.primaryActionText}>Upload new outfit</Text>
-          </Pressable>
-        </View>
+        <FadeInView delay={190} style={styles.section}>
+          <PrimaryButton label="Upload new outfit" onPress={handleStartUploadFlow} />
+        </FadeInView>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function OutfitLookbookImage({ uri, rotation }: { uri: string; rotation: number }) {
-  const [aspectRatio, setAspectRatio] = useState(4 / 6);
-
-  useEffect(() => {
-    let isActive = true;
-
-    Image.getSize(
-      uri,
-      (width, height) => {
-        if (!isActive || height === 0) {
-          return;
-        }
-        setAspectRatio(Math.min(1, Math.max(0.56, width / height)));
-      },
-      () => {
-        if (isActive) {
-          setAspectRatio(4 / 6);
-        }
-      }
-    );
-
-    return () => {
-      isActive = false;
-    };
-  }, [uri]);
-
-  return (
-    <View style={[styles.lookbookPhotoShell, { transform: [{ rotate: `${rotation}deg` }] }]}>
-      <Image source={{ uri }} style={[styles.lookbookPhoto, { aspectRatio }]} />
-    </View>
-  );
-}
-
-function FittedPreviewImage({ uri }: { uri: string }) {
-  const [aspectRatio, setAspectRatio] = useState(4 / 5);
-
-  useEffect(() => {
-    let isActive = true;
-
-    Image.getSize(
-      uri,
-      (width, height) => {
-        if (!isActive || height === 0) {
-          return;
-        }
-        setAspectRatio(Math.min(1.1, Math.max(0.5, width / height)));
-      },
-      () => {
-        if (isActive) {
-          setAspectRatio(4 / 5);
-        }
-      }
-    );
-
-    return () => {
-      isActive = false;
-    };
-  }, [uri]);
-
-  return <Image source={{ uri }} style={[styles.fittedPreviewImage, { aspectRatio }]} />;
-}
-
-function FittedDetailImage({ uri }: { uri: string }) {
-  const [aspectRatio, setAspectRatio] = useState(4 / 5);
-
-  useEffect(() => {
-    let isActive = true;
-
-    Image.getSize(
-      uri,
-      (width, height) => {
-        if (!isActive || height === 0) {
-          return;
-        }
-        setAspectRatio(Math.min(1.1, Math.max(0.5, width / height)));
-      },
-      () => {
-        if (isActive) {
-          setAspectRatio(4 / 5);
-        }
-      }
-    );
-
-    return () => {
-      isActive = false;
-    };
-  }, [uri]);
-
-  return <Image source={{ uri }} style={[styles.fittedDetailImage, { aspectRatio }]} />;
-}
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8F3EE',
+    backgroundColor: theme.colors.canvas,
   },
   loadingScreen: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     gap: 14,
-    backgroundColor: '#F8F3EE',
+    backgroundColor: theme.colors.canvas,
+  },
+  loadingWordRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 1,
+  },
+  loadingWordLetter: {
+    color: theme.colors.text,
+    fontSize: 42,
+    fontWeight: '700',
+    letterSpacing: 0.6,
   },
   loadingCopy: {
-    color: '#52606D',
-    fontSize: 15,
+    color: theme.colors.textSoft,
+    fontSize: 14,
+    letterSpacing: 0.8,
+    textTransform: 'lowercase',
   },
   content: {
     paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 40,
-    gap: 22,
+    paddingTop: 24,
+    paddingBottom: 48,
+    gap: 28,
   },
   headerBlock: {
     gap: 10,
   },
   eyebrow: {
-    color: '#B45309',
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 1.1,
+    color: theme.colors.accentSoft,
+    fontFamily: theme.fonts.bodyBold,
+    fontSize: theme.type.eyebrow.fontSize,
+    letterSpacing: theme.type.eyebrow.letterSpacing,
     textTransform: 'lowercase',
   },
   title: {
-    color: '#1F2937',
-    fontSize: 30,
+    color: theme.colors.text,
+    fontSize: 32,
     fontWeight: '700',
-    lineHeight: 36,
+    lineHeight: 38,
   },
   identityCard: {
-    backgroundColor: '#FFF8F1',
-    borderRadius: 28,
-    padding: 22,
+    paddingVertical: 12,
     gap: 16,
-    borderWidth: 1,
-    borderColor: '#F2E7DB',
+    alignItems: 'center',
   },
   emptyIdentityState: {
     gap: 8,
-    alignItems: 'flex-start',
+    alignItems: 'center',
   },
   emptyIdentityTitle: {
-    color: '#9A3412',
-    fontSize: 22,
+    color: theme.colors.text,
+    fontSize: 24,
     fontWeight: '700',
   },
   emptyIdentityCopy: {
-    color: '#6B7280',
+    color: theme.colors.textMuted,
     fontSize: 15,
     lineHeight: 22,
+    textAlign: 'center',
   },
-  identityLabel: {
-    color: '#374151',
-    fontSize: 14,
+  identityHero: {
+    color: theme.colors.text,
+    fontSize: 40,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    lineHeight: 42,
+    textAlign: 'center',
   },
   paletteCircleRow: {
     flexDirection: 'row',
     gap: 14,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  identityRefreshShell: {
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 8,
+  },
+  identityRefreshPaletteRow: {
+    flexDirection: 'row',
+    gap: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  identityRefreshCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: theme.colors.surfaceAlt,
+    borderWidth: 2,
+    borderColor: theme.colors.border,
+  },
+  identityRefreshLabel: {
+    color: theme.colors.textSoft,
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 1.1,
+    textTransform: 'lowercase',
   },
   paletteCircle: {
     width: 54,
     height: 54,
     borderRadius: 27,
     borderWidth: 3,
-    borderColor: '#FFFFFF',
+    borderColor: theme.colors.canvas,
+  },
+  identitySubAesthetics: {
+    gap: 4,
+    alignItems: 'center',
+  },
+  identitySubAesthetic: {
+    color: theme.colors.textSoft,
+    fontSize: 15,
+    lineHeight: 20,
+    textAlign: 'center',
   },
   section: {
-    gap: 12,
+    gap: 14,
+  },
+  uploadStepFrame: {
+    minHeight: 520,
   },
   uploadScreen: {
-    gap: 18,
+    gap: 22,
+  },
+  uploadHeroBlock: {
+    gap: 10,
+    paddingTop: 10,
+    paddingBottom: 6,
+  },
+  uploadLeadCopy: {
+    color: theme.colors.textSoft,
+    fontSize: 15,
+    lineHeight: 22,
+    maxWidth: 320,
   },
   detailsHeaderRow: {
     flexDirection: 'row',
@@ -871,49 +626,55 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sectionTitle: {
-    color: '#1F2937',
+    color: theme.colors.text,
     fontSize: 24,
     fontWeight: '700',
   },
   sectionHint: {
-    color: '#6B7280',
+    color: theme.colors.textSoft,
     fontSize: 14,
   },
   emptyPanel: {
-    backgroundColor: '#FFF8F1',
-    borderRadius: 20,
+    backgroundColor: theme.colors.glass,
+    borderRadius: theme.radii.md,
     padding: 18,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   cardCopy: {
-    color: '#6B7280',
+    color: theme.colors.textMuted,
     fontSize: 15,
     lineHeight: 22,
   },
   lookbookSurface: {
-    borderRadius: 10,
-    paddingVertical: 14,
-    paddingLeft: 8,
+    borderRadius: 18,
+    paddingVertical: 10,
+    paddingLeft: 4,
     overflow: 'hidden',
     position: 'relative',
   },
   lookbookBackgroundImage: {
-    borderRadius: 10,
-    opacity: 0.68,
+    borderRadius: 18,
+    opacity: 0.8,
   },
   lookbookSurfaceOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(252, 248, 241, 0.18)',
+    backgroundColor: theme.colors.paperOverlay,
   },
   lookbookRow: {
-    gap: 6,
-    paddingRight: 10,
+    gap: 2,
+    paddingRight: 4,
     alignItems: 'flex-end',
   },
   carouselCard: {
     backgroundColor: 'transparent',
   },
+  lookbookPressed: {
+    opacity: 0.84,
+    transform: [{ scale: 0.985 }],
+  },
   lookbookPhotoShell: {
-    width: 168,
+    width: 178,
     backgroundColor: 'transparent',
   },
   lookbookPhoto: {
@@ -935,10 +696,13 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
   },
   insightCard: {
-    backgroundColor: '#FFF8F1',
-    borderRadius: 20,
+    backgroundColor: theme.colors.glass,
+    borderRadius: theme.radii.md,
     padding: 18,
     gap: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    ...theme.shadows.soft,
   },
   lovedPieceRow: {
     flexDirection: 'row',
@@ -947,19 +711,23 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   listTitle: {
-    color: '#18212F',
+    color: theme.colors.text,
+    fontFamily: theme.fonts.bodySemiBold,
     fontSize: 16,
-    fontWeight: '600',
+    lineHeight: 20,
+    letterSpacing: -0.1,
   },
   listMeta: {
-    color: '#667085',
-    fontSize: 14,
-    lineHeight: 20,
+    color: theme.colors.textMuted,
+    fontFamily: theme.fonts.body,
+    fontSize: theme.type.bodySmall.fontSize,
+    lineHeight: theme.type.bodySmall.lineHeight,
+    letterSpacing: 0.1,
     textTransform: 'capitalize',
   },
   countPill: {
-    color: '#3F3F46',
-    backgroundColor: '#E7E5E4',
+    color: theme.colors.text,
+    backgroundColor: theme.colors.surfaceAlt,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -968,13 +736,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   primaryActionButton: {
-    backgroundColor: '#264653',
-    borderRadius: 18,
+    backgroundColor: theme.colors.accent,
+    borderRadius: theme.radii.sm,
     paddingVertical: 16,
     alignItems: 'center',
+    ...theme.shadows.soft,
   },
   primaryActionText: {
-    color: '#FFFBF5',
+    color: theme.colors.canvas,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -982,20 +751,21 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   uploadSourceCard: {
-    backgroundColor: '#FFF8F1',
-    borderRadius: 22,
-    padding: 18,
+    backgroundColor: theme.colors.glassStrong,
+    borderRadius: 24,
+    padding: 20,
     borderWidth: 1,
-    borderColor: '#F0E2D1',
-    gap: 6,
+    borderColor: theme.colors.border,
+    gap: 8,
+    ...theme.shadows.glass,
   },
   uploadSourceTitle: {
-    color: '#1F2937',
+    color: theme.colors.text,
     fontSize: 20,
     fontWeight: '700',
   },
   uploadSourceCopy: {
-    color: '#6B7280',
+    color: theme.colors.textMuted,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -1003,9 +773,9 @@ const styles = StyleSheet.create({
     width: 112,
     borderRadius: 18,
     padding: 8,
-    backgroundColor: '#FFF8F1',
+    backgroundColor: theme.colors.glass,
     borderWidth: 1,
-    borderColor: '#F0E2D1',
+    borderColor: theme.colors.border,
   },
   detailsPreviewImage: {
     width: '100%',
@@ -1014,34 +784,40 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   secondaryActionButton: {
-    borderRadius: 18,
+    borderRadius: theme.radii.sm,
     paddingVertical: 15,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#D6C8BA',
+    borderColor: theme.colors.borderStrong,
+    backgroundColor: theme.colors.surfaceSoft,
   },
   secondaryActionText: {
-    color: '#6B7280',
+    color: theme.colors.textMuted,
     fontSize: 15,
     fontWeight: '700',
   },
   formCard: {
-    backgroundColor: '#FFF8F1',
-    borderRadius: 24,
-    padding: 18,
-    gap: 12,
+    backgroundColor: theme.colors.glassStrong,
+    borderRadius: theme.radii.lg,
+    padding: 20,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    ...theme.shadows.glass,
   },
   inputLabel: {
-    color: '#374151',
-    fontSize: 14,
+    color: theme.colors.textMuted,
+    fontSize: 13,
     fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
   input: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E8DED3',
-    backgroundColor: '#FFFFFF',
-    color: '#0F172A',
+    borderColor: theme.colors.borderStrong,
+    backgroundColor: theme.colors.input,
+    color: theme.colors.inputText,
     fontSize: 15,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -1058,44 +834,46 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#D9CFC3',
+    borderColor: theme.colors.borderStrong,
     paddingVertical: 10,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.surfaceSoft,
   },
   sourceButtonSelected: {
-    backgroundColor: '#264653',
-    borderColor: '#264653',
+    backgroundColor: theme.colors.accent,
+    borderColor: theme.colors.accent,
   },
   sourceButtonText: {
-    color: '#475569',
+    color: theme.colors.textMuted,
     fontSize: 13,
     fontWeight: '700',
   },
   sourceButtonTextSelected: {
-    color: '#FFF8F1',
+    color: theme.colors.canvas,
   },
   photoPickerButton: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F4A261',
-    backgroundColor: '#FFF4E8',
+    borderColor: theme.colors.accent,
+    backgroundColor: theme.colors.accentPanel,
     paddingVertical: 14,
     alignItems: 'center',
   },
   photoPickerButtonText: {
-    color: '#B45309',
+    color: theme.colors.accentSoft,
     fontSize: 15,
     fontWeight: '700',
   },
   uploadHintCard: {
     borderRadius: 14,
-    backgroundColor: '#FFF4E8',
+    backgroundColor: theme.colors.accentPanel,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(198, 138, 82, 0.26)',
   },
   uploadHintText: {
-    color: '#9A3412',
+    color: theme.colors.accentSoft,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -1103,28 +881,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     alignItems: 'center',
-    backgroundColor: '#FFF4E8',
+    backgroundColor: theme.colors.accentPanel,
     borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(198, 138, 82, 0.26)',
   },
   processingCopy: {
-    color: '#9A3412',
+    color: theme.colors.accentSoft,
     fontSize: 14,
     flex: 1,
   },
   reviewCard: {
-    backgroundColor: '#FFFDF8',
-    borderRadius: 18,
-    padding: 14,
-    gap: 12,
+    backgroundColor: theme.colors.glassStrong,
+    borderRadius: 24,
+    padding: 20,
+    gap: 16,
     borderWidth: 1,
-    borderColor: '#F0E2D1',
-  },
-  reviewTitle: {
-    color: '#1F2937',
-    fontSize: 18,
-    fontWeight: '700',
+    borderColor: theme.colors.border,
+    ...theme.shadows.glass,
   },
   reviewPreviewFrame: {
     width: '100%',
@@ -1163,8 +939,8 @@ const styles = StyleSheet.create({
     minWidth: 92,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#DCCDBE',
-    backgroundColor: '#FFFCF8',
+    borderColor: theme.colors.borderStrong,
+    backgroundColor: theme.colors.surfaceSoft,
     paddingHorizontal: 16,
     paddingVertical: 11,
     flexDirection: 'row',
@@ -1173,46 +949,46 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   reviewActionPrimary: {
-    backgroundColor: '#264653',
-    borderColor: '#264653',
+    backgroundColor: theme.colors.accent,
+    borderColor: theme.colors.accent,
   },
   reviewActionIcon: {
-    color: '#475569',
+    color: theme.colors.textMuted,
     fontSize: 17,
     fontWeight: '700',
   },
   reviewActionText: {
-    color: '#475569',
+    color: theme.colors.textMuted,
     fontSize: 14,
     fontWeight: '700',
   },
   reviewActionTextPrimary: {
-    color: '#FFFBF5',
+    color: theme.colors.canvas,
   },
   reviewActionIconPrimary: {
-    color: '#FFFBF5',
+    color: theme.colors.canvas,
   },
   secondaryGhostButton: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DCCDBE',
+    borderColor: theme.colors.borderStrong,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#FFFDF8',
+    backgroundColor: theme.colors.surfaceSoft,
   },
   secondaryGhostButtonText: {
-    color: '#475569',
+    color: theme.colors.textMuted,
     fontSize: 14,
     fontWeight: '700',
   },
   reviewWarning: {
-    color: '#B45309',
+    color: theme.colors.accentSoft,
     fontSize: 13,
     lineHeight: 18,
     textAlign: 'center',
   },
   reviewSuccess: {
-    color: '#166534',
+    color: theme.colors.success,
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
@@ -1220,14 +996,21 @@ const styles = StyleSheet.create({
   buttonDisabled: {
     opacity: 0.6,
   },
+  pressableLift: {
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
+  },
+  pressableSoft: {
+    opacity: 0.82,
+  },
   tagRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
   },
   tag: {
-    color: '#124559',
-    backgroundColor: '#D7EEF4',
+    color: theme.colors.text,
+    backgroundColor: theme.colors.surfaceAlt,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -1237,13 +1020,15 @@ const styles = StyleSheet.create({
   },
   backButton: {
     alignSelf: 'flex-start',
-    backgroundColor: '#FFF8F1',
+    backgroundColor: theme.colors.surfaceSoft,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
   backButtonText: {
-    color: '#264653',
+    color: theme.colors.textMuted,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -1252,22 +1037,25 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#FFF8F1',
+    backgroundColor: theme.colors.surfaceSoft,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#F0E2D1',
+    borderColor: theme.colors.border,
   },
   closeButtonText: {
-    color: '#475569',
+    color: theme.colors.textMuted,
     fontSize: 26,
     lineHeight: 28,
   },
   detailHero: {
-    backgroundColor: '#FFF8F1',
-    borderRadius: 24,
-    padding: 18,
-    gap: 12,
+    backgroundColor: theme.colors.glassStrong,
+    borderRadius: 28,
+    padding: 20,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    ...theme.shadows.glass,
   },
   fittedDetailImage: {
     width: '100%',
@@ -1276,30 +1064,32 @@ const styles = StyleSheet.create({
     resizeMode: 'contain',
   },
   detailTitle: {
-    color: '#1F2937',
-    fontSize: 26,
+    color: theme.colors.text,
+    fontSize: 30,
     fontWeight: '700',
   },
   detailMeta: {
-    color: '#6B7280',
+    color: theme.colors.textSoft,
     fontSize: 14,
     textTransform: 'capitalize',
+    letterSpacing: 0.4,
   },
   detailNotes: {
-    color: '#475569',
+    color: theme.colors.textMuted,
     fontSize: 15,
     lineHeight: 22,
   },
   detailPaletteRow: {
     flexDirection: 'row',
     gap: 10,
+    alignItems: 'center',
   },
   detailPaletteCircle: {
     width: 18,
     height: 18,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: '#FFFFFF',
+    borderColor: theme.colors.canvas,
   },
   deleteButton: {
     marginTop: 4,
@@ -1307,18 +1097,23 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 16,
     paddingVertical: 11,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: 'rgba(242, 155, 155, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(242, 155, 155, 0.22)',
   },
   deleteButtonText: {
-    color: '#B91C1C',
+    color: theme.colors.danger,
     fontSize: 14,
     fontWeight: '700',
   },
   detailSection: {
-    backgroundColor: '#FFF8F1',
+    backgroundColor: theme.colors.glassStrong,
     borderRadius: 24,
     padding: 18,
     gap: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    ...theme.shadows.glass,
   },
   breakdownRow: {
     flexDirection: 'row',
@@ -1326,7 +1121,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderTopWidth: 1,
-    borderTopColor: '#EFE5DB',
+    borderTopColor: theme.colors.border,
     paddingTop: 14,
   },
   breakdownCopy: {
@@ -1334,7 +1129,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   breakdownDescriptor: {
-    color: '#374151',
+    color: theme.colors.textMuted,
     fontSize: 14,
     fontWeight: '600',
   },
