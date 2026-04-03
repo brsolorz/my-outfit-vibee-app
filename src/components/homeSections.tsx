@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import type { AestheticBenchmarkResult } from '../lib/profile';
 import { theme } from '../theme/tokens';
 import type { OutfitRecord, StyleProfile } from '../types/outfit';
 import { EmptyStateCard, FadeInView, GlassPanel, SectionHeader } from './ui';
@@ -324,6 +325,77 @@ export function LovedPiecesSection({ profile }: { profile: StyleProfile }) {
   );
 }
 
+export function AestheticDebugSection({
+  profile,
+  benchmarkResults,
+}: {
+  profile: StyleProfile;
+  benchmarkResults: AestheticBenchmarkResult[];
+}) {
+  if (!__DEV__) {
+    return null;
+  }
+
+  return (
+    <FadeInView delay={180} style={styles.section}>
+      <SectionHeader title="Classifier debug" hint="Dev only" />
+      <GlassPanel style={styles.debugCard}>
+        <View style={styles.debugStack}>
+          <Text style={styles.debugLabel}>Current color families</Text>
+          <Text style={styles.debugBody}>{profile.debug?.topColorFamilies.join(' • ') || 'None yet'}</Text>
+
+          <Text style={styles.debugLabel}>Current mood traits</Text>
+          <Text style={styles.debugBody}>{profile.debug?.moodTraits.join(' • ') || 'None yet'}</Text>
+
+          <Text style={styles.debugLabel}>Ranked aesthetics</Text>
+          {profile.debug?.rankedAesthetics.length ? (
+            profile.debug.rankedAesthetics.map((result) => (
+              <View key={result.name} style={styles.debugResultRow}>
+                <Text style={styles.debugResultTitle}>
+                  {result.name} <Text style={styles.debugScore}>({result.score})</Text>
+                </Text>
+                <Text style={styles.debugReason}>{result.reasons.join(' • ')}</Text>
+              </View>
+            ))
+          ) : (
+            <Text style={styles.debugBody}>No classifier output yet.</Text>
+          )}
+
+          <Text style={styles.debugLabel}>
+            Benchmark wardrobes {profile.debug?.benchmarkSummary?.passed ?? 0}/{profile.debug?.benchmarkSummary?.total ?? benchmarkResults.length}
+          </Text>
+          {benchmarkResults.map((result) => (
+            <View key={result.id} style={styles.debugBenchmarkRow}>
+              <Text style={[styles.debugBenchmarkTitle, result.passed ? styles.debugPass : styles.debugFail]}>
+                {result.passed ? 'PASS' : 'TUNE'} {result.name}
+              </Text>
+              <Text style={styles.debugReason}>
+                expected {result.expectedTop}
+                {result.expectedSecondary ? ` / ${result.expectedSecondary}` : ''} {'->'} got {result.actualTop ?? 'none'}
+                {result.actualSecondary ? ` / ${result.actualSecondary}` : ''}
+              </Text>
+              <Text style={styles.debugReason}>playful: {result.playful ?? 'none'}</Text>
+            </View>
+          ))}
+
+          <Text style={styles.debugLabel}>Recent outfit diagnostics</Text>
+          {profile.debug?.outfitDiagnostics?.length ? (
+            profile.debug.outfitDiagnostics.map((result) => (
+              <View key={result.outfitId} style={styles.debugBenchmarkRow}>
+                <Text style={styles.debugBenchmarkTitle}>{result.title}</Text>
+                <Text style={styles.debugReason}>top aesthetics: {result.topAesthetics.join(' / ') || 'none'}</Text>
+                <Text style={styles.debugReason}>color families: {result.topColorFamilies.join(' • ') || 'none'}</Text>
+              </View>
+            ))
+          ) : (
+            <Text style={styles.debugBody}>No saved outfits yet.</Text>
+          )}
+        </View>
+      </GlassPanel>
+    </FadeInView>
+  );
+}
+
 const styles = StyleSheet.create({
   section: {
     gap: 14,
@@ -472,5 +544,61 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 0.2,
     overflow: 'hidden',
+  },
+  debugCard: {
+    gap: 16,
+    backgroundColor: theme.colors.surfaceCard,
+    borderColor: theme.colors.borderStrong,
+    ...theme.shadows.soft,
+  },
+  debugStack: {
+    gap: 12,
+  },
+  debugLabel: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.bodySemiBold,
+    fontSize: 13,
+    letterSpacing: 0.45,
+    textTransform: 'uppercase',
+  },
+  debugBody: {
+    color: theme.colors.textSoft,
+    fontFamily: theme.fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  debugResultRow: {
+    gap: 4,
+  },
+  debugResultTitle: {
+    color: theme.colors.text,
+    fontFamily: theme.fonts.bodySemiBold,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  debugScore: {
+    color: theme.colors.textMuted,
+    fontFamily: theme.fonts.body,
+  },
+  debugReason: {
+    color: theme.colors.textMuted,
+    fontFamily: theme.fonts.body,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  debugBenchmarkRow: {
+    gap: 4,
+    paddingTop: 2,
+  },
+  debugBenchmarkTitle: {
+    fontFamily: theme.fonts.bodySemiBold,
+    fontSize: 14,
+    lineHeight: 18,
+  },
+  debugPass: {
+    color: theme.colors.accent,
+  },
+  debugFail: {
+    color: theme.colors.danger,
   },
 });

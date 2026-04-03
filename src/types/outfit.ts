@@ -80,6 +80,29 @@ export type StyleProfile = {
   lovedPieces: LovedPiece[];
   recentOutfits: RecentOutfitSummary[];
   selectedOutfit: SelectedOutfitSummary | null;
+  debug?: StyleProfileDebug;
+};
+
+export type RankedAestheticDebug = {
+  name: string;
+  score: number;
+  reasons: string[];
+};
+
+export type StyleProfileDebug = {
+  topColorFamilies: string[];
+  moodTraits: string[];
+  rankedAesthetics: RankedAestheticDebug[];
+  outfitDiagnostics?: {
+    outfitId: string;
+    title: string;
+    topAesthetics: string[];
+    topColorFamilies: string[];
+  }[];
+  benchmarkSummary?: {
+    passed: number;
+    total: number;
+  };
 };
 
 export type CreateOutfitInput = {

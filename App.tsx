@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -13,7 +13,7 @@ import {
 
 import { createProcessedImageFromUri, ProcessedOutfitImage } from './src/lib/outfitImage';
 import { OutfitDetailScreen } from './src/components/detailScreen';
-import { HomeIdentitySection, LovedPiecesSection, RecentOutfitsSection } from './src/components/homeSections';
+import { AestheticDebugSection, HomeIdentitySection, LovedPiecesSection, RecentOutfitsSection } from './src/components/homeSections';
 import {
   FadeInView,
   LoadingScreen,
@@ -21,7 +21,7 @@ import {
   ToastBanner,
   type NoticeTone,
 } from './src/components/ui';
-import { EMPTY_STYLE_PROFILE } from './src/lib/profile';
+import { EMPTY_STYLE_PROFILE, runAestheticBenchmarks } from './src/lib/profile';
 import { removeBackgroundWithPhotoroom } from './src/services/backgroundRemoval';
 import { deleteOutfit, loadAppData, saveOutfit, updateOutfitImage } from './src/services/outfitRepository';
 import { theme } from './src/theme/tokens';
@@ -117,6 +117,7 @@ export default function App() {
   const [identityRefreshKey, setIdentityRefreshKey] = useState(0);
   const [uploadNotice, setUploadNotice] = useState<{ tone: NoticeTone; title: string; body: string } | null>(null);
   const [toastNotice, setToastNotice] = useState<{ tone: NoticeTone; title: string; body?: string } | null>(null);
+  const benchmarkResults = useMemo(() => runAestheticBenchmarks(), []);
 
   function showToast(tone: NoticeTone, title: string, body?: string) {
     setToastNotice({ tone, title, body });
@@ -505,6 +506,7 @@ export default function App() {
         <HomeIdentitySection outfitsCount={outfits.length} profile={profile} refreshKey={identityRefreshKey} />
         <RecentOutfitsSection outfits={outfits} onSelectOutfit={setSelectedOutfitId} />
         <LovedPiecesSection profile={profile} />
+        <AestheticDebugSection profile={profile} benchmarkResults={benchmarkResults} />
 
         <FadeInView delay={190} style={styles.section}>
           <PrimaryButton label="Upload new outfit" onPress={handleStartUploadFlow} />

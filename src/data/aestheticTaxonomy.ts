@@ -1,0 +1,195 @@
+export type AestheticDefinition = {
+  id: string;
+  name: string;
+  aliases: string[];
+  keywords: string[];
+  colorFamilies: string[];
+  pieceSignals: string[];
+  descriptorSignals: string[];
+  vibeSignals: string[];
+  niche?: boolean;
+};
+
+// Curated from the user's Litlookz 2026 source plus current social-style naming patterns
+// seen across TikTok / Pinterest-style fashion discourse. The app uses these as canonical
+// labels first, then generates a playful top-line vibee name on top of them.
+export const AESTHETIC_TAXONOMY: AestheticDefinition[] = [
+  {
+    id: 'acubi',
+    name: 'Acubi',
+    aliases: ['y3k', 'cyber grunge', 'acubi'],
+    keywords: ['minimal', 'streetwear', 'cargo', 'bolero', 'parachute', 'baby tee', 'leg warmer'],
+    colorFamilies: ['dark', 'earth', 'cool-neutral'],
+    pieceSignals: ['mini skirt', 'wide-leg', 'baggy', 'cargo', 'bolero', 'baby tee'],
+    descriptorSignals: ['minimal', 'relaxed', 'wide-leg', 'layering piece', 'clean line'],
+    vibeSignals: ['sleek', 'monochrome', 'soft basics'],
+    niche: true,
+  },
+  {
+    id: 'old-money',
+    name: 'Old Money',
+    aliases: ['quiet luxury', 'old money', 'rich girl'],
+    keywords: ['tailored', 'loafer', 'blazer', 'cashmere', 'polished', 'elegant'],
+    colorFamilies: ['soft-neutral', 'earth', 'monochrome'],
+    pieceSignals: ['trench', 'blazer', 'trouser', 'loafer', 'button-up', 'midi skirt'],
+    descriptorSignals: ['tailored', 'structured', 'polished', 'minimal'],
+    vibeSignals: ['polished', 'neutral layers', 'elevated evening'],
+  },
+  {
+    id: 'coquette',
+    name: 'Coquette',
+    aliases: ['coquette', 'bow girl', 'romantic'],
+    keywords: ['bow', 'lace', 'ribbon', 'pearl', 'floral', 'romantic'],
+    colorFamilies: ['pastel', 'soft-neutral'],
+    pieceSignals: ['cardigan', 'mini skirt', 'dress', 'mary jane', 'pearl'],
+    descriptorSignals: ['fitted', 'satin', 'soft knit', 'delicate'],
+    vibeSignals: ['soft basics', 'polished'],
+  },
+  {
+    id: 'dark-academia',
+    name: 'Dark Academia',
+    aliases: ['dark academia'],
+    keywords: ['scholarly', 'vintage', 'tweed', 'turtleneck', 'mystery', 'bookish'],
+    colorFamilies: ['earth', 'dark'],
+    pieceSignals: ['blazer', 'trouser', 'coat', 'sweater vest', 'loafer'],
+    descriptorSignals: ['structured', 'tailored', 'vintage'],
+    vibeSignals: ['neutral layers', 'polished'],
+  },
+  {
+    id: 'light-academia',
+    name: 'Light Academia',
+    aliases: ['light academia'],
+    keywords: ['scholarly', 'airy', 'soft tailoring', 'linen', 'golden'],
+    colorFamilies: ['soft-neutral', 'light'],
+    pieceSignals: ['button-up', 'vest', 'trouser', 'pleated', 'loafer'],
+    descriptorSignals: ['tailored', 'soft knit', 'fitted'],
+    vibeSignals: ['daywear', 'neutral layers'],
+  },
+  {
+    id: 'grunge',
+    name: 'Grunge',
+    aliases: ['grunge', 'soft grunge'],
+    keywords: ['distressed', 'band tee', 'combat', 'plaid', 'rebellious', 'undone'],
+    colorFamilies: ['dark', 'cool-neutral'],
+    pieceSignals: ['boot', 'denim', 'tee', 'cargo', 'leather'],
+    descriptorSignals: ['relaxed', 'oversized', 'distressed', 'statement'],
+    vibeSignals: ['night', 'sleek'],
+  },
+  {
+    id: 'indie-sleaze',
+    name: 'Indie Sleaze',
+    aliases: ['indie sleaze', 'indie'],
+    keywords: ['messy', 'flash photo', 'downtown', 'party', 'layered'],
+    colorFamilies: ['dark', 'bright-accent'],
+    pieceSignals: ['mini dress', 'boot', 'leather', 'graphic tee', 'bag'],
+    descriptorSignals: ['statement', 'fitted', 'layered'],
+    vibeSignals: ['night', 'casual'],
+    niche: true,
+  },
+  {
+    id: 'clean-girl',
+    name: 'Clean Girl',
+    aliases: ['clean girl', 'clean minimal'],
+    keywords: ['slick', 'minimal', 'glossy', 'simple', 'everyday'],
+    colorFamilies: ['soft-neutral', 'light'],
+    pieceSignals: ['tank', 'sneaker', 'trouser', 'tote', 'button-up'],
+    descriptorSignals: ['minimal', 'clean line', 'everyday', 'fitted'],
+    vibeSignals: ['daywear', 'soft basics', 'casual'],
+    niche: true,
+  },
+  {
+    id: 'office-siren',
+    name: 'Office Siren',
+    aliases: ['office siren', 'corporate flirt'],
+    keywords: ['secretary', 'fitted knit', 'pencil', 'glasses', 'sleek'],
+    colorFamilies: ['dark', 'monochrome', 'soft-neutral'],
+    pieceSignals: ['blazer', 'heel', 'skirt', 'button-up', 'bag'],
+    descriptorSignals: ['fitted', 'tailored', 'heeled', 'sleek'],
+    vibeSignals: ['polished', 'night'],
+    niche: true,
+  },
+  {
+    id: 'preppy',
+    name: 'Preppy',
+    aliases: ['preppy', 'ivy'],
+    keywords: ['tennis', 'oxford', 'cable knit', 'polo', 'varsity'],
+    colorFamilies: ['light', 'soft-neutral', 'bright-accent'],
+    pieceSignals: ['pleated', 'loafer', 'sweater', 'shirt', 'blazer'],
+    descriptorSignals: ['tailored', 'structured', 'clean line'],
+    vibeSignals: ['polished', 'daywear'],
+  },
+  {
+    id: 'fairycore',
+    name: 'Fairycore',
+    aliases: ['fairycore'],
+    keywords: ['whimsical', 'forest', 'butterfly', 'floral', 'ethereal'],
+    colorFamilies: ['pastel', 'earth', 'light'],
+    pieceSignals: ['dress', 'skirt', 'cardigan', 'lace'],
+    descriptorSignals: ['flowy', 'delicate', 'satin'],
+    vibeSignals: ['soft basics'],
+  },
+  {
+    id: 'ethereal',
+    name: 'Ethereal',
+    aliases: ['ethereal'],
+    keywords: ['dreamy', 'sheer', 'misty', 'soft glow', 'floaty'],
+    colorFamilies: ['light', 'pastel', 'soft-neutral'],
+    pieceSignals: ['dress', 'sheer', 'skirt', 'satin'],
+    descriptorSignals: ['flowy', 'fitted', 'satin', 'delicate'],
+    vibeSignals: ['elevated evening', 'soft basics'],
+  },
+  {
+    id: 'cottagecore',
+    name: 'Cottagecore',
+    aliases: ['cottagecore'],
+    keywords: ['prairie', 'farm', 'floral', 'picnic', 'rustic'],
+    colorFamilies: ['earth', 'light', 'pastel'],
+    pieceSignals: ['dress', 'cardigan', 'skirt', 'boot'],
+    descriptorSignals: ['flowy', 'soft knit', 'vintage'],
+    vibeSignals: ['daywear'],
+  },
+  {
+    id: 'vintage',
+    name: 'Vintage',
+    aliases: ['vintage', 'retro', 'grandmacore', 'thrifted', 'thrifty'],
+    keywords: ['retro', 'timeless', 'heirloom', 'classic', 'thrift', 'thrifted', 'thrifty'],
+    colorFamilies: ['earth', 'soft-neutral'],
+    pieceSignals: ['trench', 'blouse', 'midi skirt', 'watch', 'bag'],
+    descriptorSignals: ['vintage', 'tailored', 'satin'],
+    vibeSignals: ['neutral layers', 'polished'],
+  },
+  {
+    id: 'y2k',
+    name: 'Y2K',
+    aliases: ['y2k', '2000s'],
+    keywords: ['baby tee', 'low rise', 'glossy', 'tiny bag', 'pop star'],
+    colorFamilies: ['bright-accent', 'pastel', 'metallic'],
+    pieceSignals: ['mini skirt', 'baby tee', 'heel', 'shoulder bag'],
+    descriptorSignals: ['fitted', 'statement', 'heeled'],
+    vibeSignals: ['night', 'casual'],
+  },
+  {
+    id: 'boho',
+    name: 'Boho',
+    aliases: ['boho', 'boho chic'],
+    keywords: ['fringe', 'free spirit', 'suede', 'flowy', 'folk'],
+    colorFamilies: ['earth', 'soft-neutral'],
+    pieceSignals: ['boot', 'dress', 'skirt', 'bag', 'vest'],
+    descriptorSignals: ['flowy', 'relaxed', 'layering piece'],
+    vibeSignals: ['daywear', 'casual'],
+  },
+  {
+    id: 'kawaii',
+    name: 'Kawaii',
+    aliases: ['kawaii'],
+    keywords: ['cute', 'playful', 'adorable', 'plush', 'girly'],
+    colorFamilies: ['pastel', 'bright-accent'],
+    pieceSignals: ['mini dress', 'cardigan', 'mary jane', 'skirt'],
+    descriptorSignals: ['fitted', 'soft knit', 'statement'],
+    vibeSignals: ['daywear'],
+  },
+];
+
+export const AESTHETIC_ALIAS_LOOKUP = new Map(
+  AESTHETIC_TAXONOMY.flatMap((aesthetic) => [aesthetic.name, ...aesthetic.aliases].map((alias) => [alias.toLowerCase(), aesthetic.id] as const))
+);
